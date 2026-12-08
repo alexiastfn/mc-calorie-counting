@@ -1,10 +1,13 @@
 package mobile.caloriecounter.ui.common
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,6 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import mobile.caloriecounter.domain.MealType
+import mobile.caloriecounter.domain.SyncState
 import kotlin.math.roundToInt
 
 /**
@@ -50,6 +54,24 @@ fun MealTypeChips(selected: MealType, onSelect: (MealType) -> Unit, modifier: Mo
             )
         }
     }
+}
+
+@Composable
+fun SyncBadge(state: SyncState, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val (text, background, content) = when (state) {
+        SyncState.PENDING -> Triple("Pending", colors.tertiaryContainer, colors.onTertiaryContainer)
+        SyncState.SYNCED -> Triple("Synced", colors.surfaceVariant, colors.onSurfaceVariant)
+        SyncState.FAILED -> Triple("Sync failed", colors.errorContainer, colors.onErrorContainer)
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = content,
+        modifier = modifier
+            .background(background, RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    )
 }
 
 fun MealType.label(): String = name.lowercase().replaceFirstChar { it.uppercase() }

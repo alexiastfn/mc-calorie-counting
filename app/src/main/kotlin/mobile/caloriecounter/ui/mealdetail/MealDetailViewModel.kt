@@ -18,6 +18,7 @@ import mobile.caloriecounter.domain.MealEntry
 import mobile.caloriecounter.domain.MealRepository
 import mobile.caloriecounter.domain.MealType
 import mobile.caloriecounter.domain.NutritionCalculator
+import mobile.caloriecounter.domain.SyncState
 import mobile.caloriecounter.ui.common.parseGrams
 import mobile.caloriecounter.ui.navigation.MealDetailRoute
 import kotlin.math.roundToInt
@@ -29,6 +30,7 @@ data class MealDetailUiState(
     val gramsText: String = "",
     val mealType: MealType = MealType.SNACK,
     val kcal: Double? = null,
+    val syncState: SyncState = SyncState.PENDING,
     val canSave: Boolean = false,
     val isLoading: Boolean = true,
     val notFound: Boolean = false,
@@ -68,6 +70,7 @@ class MealDetailViewModel(
                     gramsText = gramsText,
                     mealType = mealType ?: meal.entry.mealType,
                     kcal = parsed?.let { NutritionCalculator.forGrams(it, meal.food.kcalPer100g) },
+                    syncState = meal.entry.syncState,
                     canSave = parsed != null,
                     isLoading = false,
                 )

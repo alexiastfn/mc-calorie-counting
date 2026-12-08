@@ -93,6 +93,10 @@ fun FoodDetailContent(
 private fun Per100g(food: Food) {
     if (food.kcalPer100g == null) {
         Text("Nutrition data incomplete for this product.", color = MaterialTheme.colorScheme.error)
+        Text(
+            "You can still log it; it counts as 0 kcal in your daily total until the data is fixed.",
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
     Text(
         "Per 100 g: ${formatKcal(food.kcalPer100g)} · P ${g(food.proteinPer100g)} · " +

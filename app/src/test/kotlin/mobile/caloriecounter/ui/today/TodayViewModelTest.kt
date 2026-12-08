@@ -11,6 +11,7 @@ import mobile.caloriecounter.data.fake.FakeMealRepository
 import mobile.caloriecounter.data.fake.FakeSettingsRepository
 import mobile.caloriecounter.domain.Food
 import mobile.caloriecounter.domain.MealType
+import mobile.caloriecounter.domain.SyncState
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,5 +50,6 @@ class TodayViewModelTest {
         assertEquals(625.0, viewModel.uiState.value.totalKcal, 1e-9)
         assertTrue(viewModel.uiState.value.goalExceeded)
         assertEquals(setOf(MealType.LUNCH, MealType.DINNER), viewModel.uiState.value.mealsByType.keys)
+        assertEquals(SyncState.PENDING, viewModel.uiState.value.mealsByType.getValue(MealType.LUNCH).single().syncState)
     }
 }

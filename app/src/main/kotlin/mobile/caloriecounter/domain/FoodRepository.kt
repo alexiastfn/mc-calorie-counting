@@ -7,5 +7,7 @@ interface FoodRepository {
     /** Foods whose name or brand contains [query] (case-insensitive); empty query returns all. */
     fun search(query: String): Flow<List<Food>>
 
+    suspend fun refreshSearch(query: String): Result<Unit>
+
     fun observeFood(id: String): Flow<Food?>
 }

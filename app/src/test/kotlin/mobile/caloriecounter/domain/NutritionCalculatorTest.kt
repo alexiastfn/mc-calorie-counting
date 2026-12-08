@@ -3,6 +3,7 @@ package mobile.caloriecounter.domain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.Instant
 import java.time.LocalDateTime
 
 class NutritionCalculatorTest {
@@ -49,7 +50,8 @@ class NutritionCalculatorTest {
     }
 
     private fun entry(id: Long, grams: Double) = MealEntry(
-        id = id, foodId = "f1", grams = grams, mealType = MealType.LUNCH,
+        id = id, uuid = "uuid-$id", foodId = "f1", grams = grams, mealType = MealType.LUNCH,
         loggedAt = LocalDateTime.of(2026, 10, 31, 12, 0),
+        updatedAt = Instant.EPOCH, syncState = SyncState.SYNCED,
     )
 }

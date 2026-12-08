@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -62,8 +63,14 @@ fun SearchContent(
             modifier = Modifier.fillMaxWidth(),
         )
         MealTypeChips(selected = state.mealType, onSelect = onMealTypeChange)
+        RefreshStatusLine(state.refreshStatus)
         if (state.results.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No matching foods") }
+            val message = when (state.refreshStatus) {
+                RefreshStatus.SEARCHING_ONLINE -> "Nothing saved yet, searching online…"
+                RefreshStatus.OFFLINE -> "No saved foods match, and you are offline."
+                RefreshStatus.IDLE -> "No matching foods"
+            }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(message) }
         } else {
             LazyColumn {
                 items(state.results, key = { it.id }) { food ->
@@ -71,6 +78,22 @@ fun SearchContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RefreshStatusLine(status: RefreshStatus) {
+    when (status) {
+        RefreshStatus.IDLE -> Unit
+        RefreshStatus.SEARCHING_ONLINE -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text("Searching Open Food Facts…", style = MaterialTheme.typography.bodySmall)
+        }
+        RefreshStatus.OFFLINE -> Text(
+            "Offline: showing saved foods only.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
     }
 }
 
