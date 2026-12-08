@@ -1,5 +1,6 @@
 package mobile.caloriecounter.domain
 
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -35,11 +36,16 @@ enum class MealType {
 /** One logged portion. Calories are not stored here: they are derived by [NutritionCalculator]. */
 data class MealEntry(
     val id: Long,
+    val uuid: String,
     val foodId: String,
     val grams: Double,
     val mealType: MealType,
     val loggedAt: LocalDateTime,
+    val updatedAt: Instant,
+    val syncState: SyncState,
 )
+
+enum class SyncState { PENDING, SYNCED, FAILED }
 
 /** An entry joined with its food, which is what the Today and MealDetail screens show. */
 data class MealWithFood(

@@ -3,6 +3,7 @@
 
     <!-- Coil loads product images over the network. INTERNET is a normal (install-time) permission. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".CalorieApp"

@@ -15,6 +15,7 @@ import mobile.caloriecounter.domain.MealRepository
 import mobile.caloriecounter.domain.MealType
 import mobile.caloriecounter.domain.NutritionCalculator
 import mobile.caloriecounter.domain.SettingsRepository
+import mobile.caloriecounter.domain.SyncState
 import mobile.caloriecounter.ui.navigation.TodayRoute
 import java.time.LocalDate
 
@@ -24,6 +25,7 @@ data class MealRow(
     val foodName: String,
     val grams: Double,
     val kcal: Double?,
+    val syncState: SyncState,
 )
 
 data class TodayUiState(
@@ -61,6 +63,7 @@ class TodayViewModel(
                             foodName = it.food.name,
                             grams = it.entry.grams,
                             kcal = NutritionCalculator.forGrams(it.entry.grams, it.food.kcalPer100g),
+                            syncState = it.entry.syncState,
                         )
                     }
                 },

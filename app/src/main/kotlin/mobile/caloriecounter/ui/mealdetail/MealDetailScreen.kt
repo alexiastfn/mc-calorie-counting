@@ -21,8 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mobile.caloriecounter.domain.MealType
+import mobile.caloriecounter.domain.SyncState
 import mobile.caloriecounter.ui.common.FoodImage
 import mobile.caloriecounter.ui.common.MealTypeChips
+import mobile.caloriecounter.ui.common.SyncBadge
 import mobile.caloriecounter.ui.common.formatKcal
 
 @Composable
@@ -75,12 +77,27 @@ fun MealDetailContent(
                 )
                 MealTypeChips(selected = state.mealType, onSelect = onMealTypeChange)
                 Text(formatKcal(state.kcal), style = MaterialTheme.typography.titleLarge)
-                Text("Sync: local only (backup arrives in M2)", style = MaterialTheme.typography.bodySmall)
+                SyncStatus(state.syncState)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = onSave, enabled = state.canSave) { Text("Save") }
                     OutlinedButton(onClick = onDelete) { Text("Delete") }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SyncStatus(syncState: SyncState) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SyncBadge(syncState)
+        Text(
+            when (syncState) {
+                SyncState.PENDING -> "Saved on this phone; it will be backed up when online."
+                SyncState.SYNCED -> "Saved on this phone and backed up."
+                SyncState.FAILED -> "Saved on this phone, but the backup rejected it."
+            },
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }

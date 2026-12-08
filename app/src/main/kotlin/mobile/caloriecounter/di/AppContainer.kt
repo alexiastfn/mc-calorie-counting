@@ -1,5 +1,8 @@
 package mobile.caloriecounter.di
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.CreationExtras
 import mobile.caloriecounter.CalorieApp
@@ -19,13 +22,27 @@ import java.time.LocalDate
  * Everything is typed by its domain interface, so swapping a fake for Room/Retrofit only changes
  * this file. In M3 this class becomes Hilt @Module(s) installed in SingletonComponent.
  */
-class AppContainer {
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
     private val today = LocalDate.now()
 
-    val foodRepository: FoodRepository = FakeFoodRepository(SampleData.foods)
-    val mealRepository: MealRepository = FakeMealRepository(SampleData.foods, SampleData.meals(today))
+    private val fakeFoods = FakeFoodRepository(
+        localFoods = SampleData.foods,
+        remoteFoods = SampleData.remoteFoods,
+        isOnline = ::isOnline,
+        networkDelayMs = 800,
+    )
+
+    val foodRepository: FoodRepository = fakeFoods
+    val mealRepository: MealRepository = FakeMealRepository(fakeFoods.localFoods, SampleData.meals(today))
     val settingsRepository: SettingsRepository = FakeSettingsRepository()
     val foodRecognizer: FoodRecognizer = FakeFoodRecognizer()
+
+    private fun isOnline(): Boolean {
+        val connectivity = appContext.getSystemService(ConnectivityManager::class.java) ?: return false
+        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
 }
 
 /** Lets a ViewModel factory's `initializer { }` block reach the container: `appContainer()`. */

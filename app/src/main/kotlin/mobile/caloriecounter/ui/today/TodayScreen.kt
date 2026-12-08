@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import mobile.caloriecounter.domain.MealType
+import mobile.caloriecounter.ui.common.SyncBadge
 import mobile.caloriecounter.ui.common.formatKcal
 import mobile.caloriecounter.ui.common.label
 import java.time.LocalDate
@@ -111,10 +112,11 @@ private fun MealRowItem(row: MealRow, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(row.foodName, style = MaterialTheme.typography.bodyLarge)
             Text("${row.grams.roundToInt()} g", style = MaterialTheme.typography.bodySmall)
+            SyncBadge(row.syncState)
         }
-        Text(formatKcal(row.kcal))
+        Text(if (row.kcal == null) "incomplete" else formatKcal(row.kcal))
     }
 }
