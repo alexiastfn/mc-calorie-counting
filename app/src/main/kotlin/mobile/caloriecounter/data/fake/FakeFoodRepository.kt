@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.update
 import mobile.caloriecounter.domain.Food
 import mobile.caloriecounter.domain.FoodRepository
 import java.io.IOException
+import java.time.Duration
 
 /** In-memory [FoodRepository]. Replaced by a Room + Open Food Facts implementation in M2. */
 class FakeFoodRepository(
@@ -35,6 +36,8 @@ class FakeFoodRepository(
         }
         return Result.success(Unit)
     }
+
+    override suspend fun refreshStale(olderThan: Duration): Result<Unit> = Result.success(Unit)
 
     override fun observeFood(id: String): Flow<Food?> = foods.map { all -> all.find { it.id == id } }
 

@@ -7,11 +7,13 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewmodel.CreationExtras
 import mobile.caloriecounter.CalorieApp
 import mobile.caloriecounter.data.fake.FakeFoodRepository
+import mobile.caloriecounter.data.fake.FakeMealBackupApi
 import mobile.caloriecounter.data.fake.FakeMealRepository
 import mobile.caloriecounter.data.fake.FakeSettingsRepository
 import mobile.caloriecounter.data.fake.SampleData
 import mobile.caloriecounter.domain.FoodRecognizer
 import mobile.caloriecounter.domain.FoodRepository
+import mobile.caloriecounter.domain.MealBackupApi
 import mobile.caloriecounter.domain.MealRepository
 import mobile.caloriecounter.domain.SettingsRepository
 import mobile.caloriecounter.recognition.FakeFoodRecognizer
@@ -37,6 +39,7 @@ class AppContainer(context: Context) {
     val mealRepository: MealRepository = FakeMealRepository(fakeFoods.localFoods, SampleData.meals(today))
     val settingsRepository: SettingsRepository = FakeSettingsRepository()
     val foodRecognizer: FoodRecognizer = FakeFoodRecognizer()
+    val mealBackupApi: MealBackupApi = FakeMealBackupApi()
 
     private fun isOnline(): Boolean {
         val connectivity = appContext.getSystemService(ConnectivityManager::class.java) ?: return false
