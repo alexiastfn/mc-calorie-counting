@@ -53,11 +53,15 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.kotlinx.serialization)
+    implementation(libs.okhttp)
     debugImplementation(libs.compose.ui.tooling)
 
     // JVM unit tests (src/test): pure logic and ViewModels with fakes, no device needed.
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
 
     // Instrumented UI tests run on a device/emulator.
     debugImplementation(libs.compose.ui.test.manifest)
