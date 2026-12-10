@@ -2,7 +2,6 @@ package mobile.caloriecounter.domain
 
 import kotlinx.coroutines.flow.Flow
 
-/** User settings. M1: in-memory fake. M2: DataStore (goal history in Room's DailyGoal). */
 interface SettingsRepository {
     fun observeDailyGoalKcal(): Flow<Int>
 
@@ -11,4 +10,8 @@ interface SettingsRepository {
     fun observeAllowCloudRecognition(): Flow<Boolean>
 
     suspend fun setAllowCloudRecognition(allowed: Boolean)
+
+    fun observeNotificationPermissionAsked(): Flow<Boolean>
+
+    suspend fun setNotificationPermissionAsked(asked: Boolean)
 }

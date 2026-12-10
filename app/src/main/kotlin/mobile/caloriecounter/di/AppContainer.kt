@@ -8,36 +8,36 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import mobile.caloriecounter.CalorieApp
 import mobile.caloriecounter.data.fake.FakeFoodRepository
 import mobile.caloriecounter.data.fake.FakeMealBackupApi
-import mobile.caloriecounter.data.fake.FakeMealRepository
-import mobile.caloriecounter.data.fake.FakeSettingsRepository
 import mobile.caloriecounter.data.fake.SampleData
+import mobile.caloriecounter.data.local.AppDatabase
+import mobile.caloriecounter.data.repository.DataStoreSettingsRepository
+import mobile.caloriecounter.data.repository.OfflineFirstMealRepository
+import mobile.caloriecounter.data.seed.GenericFoods
+import mobile.caloriecounter.data.sync.NoOpSyncScheduler
+import mobile.caloriecounter.data.sync.SyncScheduler
 import mobile.caloriecounter.domain.FoodRecognizer
 import mobile.caloriecounter.domain.FoodRepository
 import mobile.caloriecounter.domain.MealBackupApi
 import mobile.caloriecounter.domain.MealRepository
 import mobile.caloriecounter.domain.SettingsRepository
 import mobile.caloriecounter.recognition.FakeFoodRecognizer
-import java.time.LocalDate
 
-/**
- * Manual dependency injection: one instance per app process, created in [CalorieApp.onCreate].
- * Everything is typed by its domain interface, so swapping a fake for Room/Retrofit only changes
- * this file. In M3 this class becomes Hilt @Module(s) installed in SingletonComponent.
- */
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
-    private val today = LocalDate.now()
+
+    val database: AppDatabase = AppDatabase.create(appContext)
+    val syncScheduler: SyncScheduler = NoOpSyncScheduler
 
     private val fakeFoods = FakeFoodRepository(
-        localFoods = SampleData.foods,
-        remoteFoods = SampleData.remoteFoods,
+        localFoods = (SampleData.foods + GenericFoods.load(appContext)).distinctBy { it.id },
+        remoteFoods = emptyList(),
         isOnline = ::isOnline,
         networkDelayMs = 800,
     )
 
     val foodRepository: FoodRepository = fakeFoods
-    val mealRepository: MealRepository = FakeMealRepository(fakeFoods.localFoods, SampleData.meals(today))
-    val settingsRepository: SettingsRepository = FakeSettingsRepository()
+    val mealRepository: MealRepository = OfflineFirstMealRepository(database.mealDao(), syncScheduler)
+    val settingsRepository: SettingsRepository = DataStoreSettingsRepository.create(appContext, database.dailyGoalDao())
     val foodRecognizer: FoodRecognizer = FakeFoodRecognizer()
     val mealBackupApi: MealBackupApi = FakeMealBackupApi()
 
@@ -48,5 +48,4 @@ class AppContainer(context: Context) {
     }
 }
 
-/** Lets a ViewModel factory's `initializer { }` block reach the container: `appContainer()`. */
 fun CreationExtras.appContainer(): AppContainer = (this[APPLICATION_KEY] as CalorieApp).container
