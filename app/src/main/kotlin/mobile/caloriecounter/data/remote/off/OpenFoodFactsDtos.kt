@@ -8,6 +8,7 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonNull
@@ -22,13 +23,14 @@ data class ProductResponseDto(
 @Serializable
 data class SearchResponseDto(
     val count: Int = 0,
-    val products: List<ProductDto> = emptyList(),
+    val hits: List<ProductDto> = emptyList(),
 )
 
 @Serializable
 data class ProductDto(
     val code: String? = null,
     @SerialName("product_name") val productName: String? = null,
+    @Serializable(with = BrandsSerializer::class)
     val brands: String? = null,
     val nutriments: NutrimentsDto? = null,
     @SerialName("image_front_url") val imageFrontUrl: String? = null,
@@ -52,6 +54,30 @@ data class NutrimentsDto(
     @Serializable(with = LenientDoubleSerializer::class)
     val fat100g: Double? = null,
 )
+
+object BrandsSerializer : KSerializer<String?> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("Brands", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): String? {
+        val element = (decoder as? JsonDecoder)?.decodeJsonElement() ?: return decoder.decodeString()
+        return when (element) {
+            is JsonArray -> element.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+                .joinToString(",")
+            is JsonPrimitive -> element.takeIf { it.isString }?.content
+            else -> null
+        }
+    }
+
+    override fun serialize(encoder: Encoder, value: String?) {
+        val jsonEncoder = encoder as? JsonEncoder
+        when {
+            jsonEncoder != null -> jsonEncoder.encodeJsonElement(JsonPrimitive(value))
+            value != null -> encoder.encodeString(value)
+            else -> throw IllegalArgumentException("BrandsSerializer cannot write null outside JSON")
+        }
+    }
+}
 
 object LenientDoubleSerializer : KSerializer<Double?> {
     override val descriptor: SerialDescriptor =

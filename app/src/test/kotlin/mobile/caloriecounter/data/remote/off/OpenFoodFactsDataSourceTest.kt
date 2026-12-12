@@ -30,7 +30,8 @@ class OpenFoodFactsDataSourceTest {
         server = MockWebServer()
         server.start()
         dataSource = OpenFoodFactsDataSource(
-            OpenFoodFactsClient.create(baseUrl = server.url("/").toString(), userAgent = "TestAgent/1.0"),
+            api = OpenFoodFactsClient.create(baseUrl = server.url("/").toString(), userAgent = "TestAgent/1.0"),
+            searchUrl = server.url("/search").toString(),
         )
     }
 
@@ -41,24 +42,40 @@ class OpenFoodFactsDataSourceTest {
 
     @Test
     fun `search sends the user agent, the query and the fields filter`() = runTest {
-        server.enqueue(json("""{ "count": 1, "products": [$nutellaJson] }"""))
+        server.enqueue(json("""{ "count": 1, "hits": [$nutellaJson] }"""))
 
         val foods = dataSource.search("  nutella ").getOrThrow()
 
         val request = server.takeRequest()
         assertEquals("TestAgent/1.0", request.getHeader("User-Agent"))
-        assertEquals("/cgi/search.pl", request.requestUrl!!.encodedPath)
-        assertEquals("nutella", request.requestUrl!!.queryParameter("search_terms"))
-        assertEquals("1", request.requestUrl!!.queryParameter("json"))
+        assertEquals("/search", request.requestUrl!!.encodedPath)
+        assertEquals("nutella", request.requestUrl!!.queryParameter("q"))
+        assertEquals("20", request.requestUrl!!.queryParameter("page_size"))
         assertEquals(OpenFoodFactsApi.PRODUCT_FIELDS, request.requestUrl!!.queryParameter("fields"))
         assertEquals(listOf("Nutella"), foods.map { it.name })
     }
 
     @Test
     fun `search skips products without a name`() = runTest {
-        server.enqueue(json("""{ "count": 2, "products": [$nutellaJson, { "code": "2" }] }"""))
+        server.enqueue(json("""{ "count": 2, "hits": [$nutellaJson, { "code": "2" }] }"""))
 
         assertEquals(1, dataSource.search("nut").getOrThrow().size)
+    }
+
+    @Test
+    fun `search accepts brands as an array with a language prefix`() = runTest {
+        server.enqueue(
+            json("""{ "count": 1, "hits": [{ "code": "0012970425035", "product_name": "Nutella", "brands": ["xx:nutella", "Ferrero"] }] }"""),
+        )
+
+        assertEquals("nutella", dataSource.search("nutella").getOrThrow().single().brand)
+    }
+
+    @Test
+    fun `search with no hits is an empty success`() = runTest {
+        server.enqueue(json("""{ "count": 0, "hits": [] }"""))
+
+        assertTrue(dataSource.search("zzzz").getOrThrow().isEmpty())
     }
 
     @Test
