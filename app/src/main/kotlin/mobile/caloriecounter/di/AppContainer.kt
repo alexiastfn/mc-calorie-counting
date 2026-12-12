@@ -5,11 +5,13 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.google.firebase.FirebaseApp
 import mobile.caloriecounter.CalorieApp
 import mobile.caloriecounter.data.fake.FakeFoodRepository
 import mobile.caloriecounter.data.fake.FakeMealBackupApi
 import mobile.caloriecounter.data.fake.SampleData
 import mobile.caloriecounter.data.local.AppDatabase
+import mobile.caloriecounter.data.remote.backup.FirestoreMealBackupApi
 import mobile.caloriecounter.data.repository.DataStoreSettingsRepository
 import mobile.caloriecounter.data.repository.OfflineFirstMealRepository
 import mobile.caloriecounter.data.seed.GenericFoods
@@ -39,7 +41,11 @@ class AppContainer(context: Context) {
     val mealRepository: MealRepository = OfflineFirstMealRepository(database.mealDao(), syncScheduler)
     val settingsRepository: SettingsRepository = DataStoreSettingsRepository.create(appContext, database.dailyGoalDao())
     val foodRecognizer: FoodRecognizer = FakeFoodRecognizer()
-    val mealBackupApi: MealBackupApi = FakeMealBackupApi()
+    val mealBackupApi: MealBackupApi = if (FirebaseApp.getApps(appContext).isNotEmpty()) {
+        FirestoreMealBackupApi.create()
+    } else {
+        FakeMealBackupApi()
+    }
 
     private fun isOnline(): Boolean {
         val connectivity = appContext.getSystemService(ConnectivityManager::class.java) ?: return false
