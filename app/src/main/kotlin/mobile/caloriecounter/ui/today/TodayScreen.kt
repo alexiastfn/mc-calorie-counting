@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -27,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import mobile.caloriecounter.domain.MealType
 import mobile.caloriecounter.ui.common.SyncBadge
 import mobile.caloriecounter.ui.common.formatKcal
+import mobile.caloriecounter.ui.common.rememberNotificationPermission
 import mobile.caloriecounter.ui.common.label
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -40,7 +43,16 @@ fun TodayScreen(
     viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TodayContent(state, onMealClick, onSearchClick, onPhotoClick)
+    val notifications = rememberNotificationPermission { viewModel.onNotificationPromptAnswered() }
+    TodayContent(
+        state = state,
+        onMealClick = onMealClick,
+        onSearchClick = onSearchClick,
+        onPhotoClick = onPhotoClick,
+        showNotificationRationale = state.askForNotifications && !notifications.enabled,
+        onAllowNotifications = notifications.request,
+        onDismissNotifications = viewModel::onNotificationPromptAnswered,
+    )
 }
 
 @Composable
@@ -50,6 +62,9 @@ fun TodayContent(
     onSearchClick: () -> Unit,
     onPhotoClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showNotificationRationale: Boolean = false,
+    onAllowNotifications: () -> Unit = {},
+    onDismissNotifications: () -> Unit = {},
 ) {
     Box(modifier.fillMaxSize()) {
         LazyColumn(
@@ -61,6 +76,11 @@ fun TodayContent(
                 Text(title, style = MaterialTheme.typography.headlineMedium)
             }
             item { TotalsCard(state.totalKcal, state.goalKcal, state.goalExceeded) }
+            if (showNotificationRationale) {
+                item(key = "notification_rationale") {
+                    NotificationRationaleCard(onAllow = onAllowNotifications, onDismiss = onDismissNotifications)
+                }
+            }
             if (!state.isLoading && state.mealsByType.isEmpty()) {
                 item { Text("No meals logged yet. Tap \"Add food\" to log one.") }
             }
@@ -84,6 +104,25 @@ fun TodayContent(
         ) {
             SmallFloatingActionButton(onClick = onPhotoClick) { Text("Photo", Modifier.padding(8.dp)) }
             ExtendedFloatingActionButton(onClick = onSearchClick) { Text("Add food") }
+        }
+    }
+}
+
+@Composable
+private fun NotificationRationaleCard(onAllow: () -> Unit, onDismiss: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Know when your meals are backed up", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Your meals are saved on this phone and backed up in the background. " +
+                    "Allow notifications to get a short \"meals backed up\" message when that happens. " +
+                    "Everything keeps working if you say no, and you can change it later in Settings.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                TextButton(onClick = onDismiss) { Text("Not now") }
+                Button(onClick = onAllow) { Text("Allow") }
+            }
         }
     }
 }

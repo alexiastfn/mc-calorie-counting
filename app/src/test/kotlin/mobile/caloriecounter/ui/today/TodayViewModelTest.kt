@@ -2,6 +2,7 @@ package mobile.caloriecounter.ui.today
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -51,5 +52,33 @@ class TodayViewModelTest {
         assertTrue(viewModel.uiState.value.goalExceeded)
         assertEquals(setOf(MealType.LUNCH, MealType.DINNER), viewModel.uiState.value.mealsByType.keys)
         assertEquals(SyncState.PENDING, viewModel.uiState.value.mealsByType.getValue(MealType.LUNCH).single().syncState)
+    }
+
+    @Test
+    fun `asks for notifications only after the first log and until answered`() = runTest {
+        val meals = FakeMealRepository(listOf(food), now = { day.atTime(12, 0) })
+        val settings = FakeSettingsRepository()
+        val viewModel = TodayViewModel(day, meals, settings)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+
+        assertFalse(viewModel.uiState.value.askForNotifications)
+
+        meals.log("f1", grams = 100.0, mealType = MealType.LUNCH)
+        assertTrue(viewModel.uiState.value.askForNotifications)
+
+        viewModel.onNotificationPromptAnswered()
+        assertFalse(viewModel.uiState.value.askForNotifications)
+        assertTrue(settings.observeNotificationPermissionAsked().first())
+    }
+
+    @Test
+    fun `does not ask again once the question was answered`() = runTest {
+        val meals = FakeMealRepository(listOf(food), now = { day.atTime(12, 0) })
+        val viewModel = TodayViewModel(day, meals, FakeSettingsRepository(notificationPermissionAsked = true))
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+
+        meals.log("f1", grams = 100.0, mealType = MealType.LUNCH)
+
+        assertFalse(viewModel.uiState.value.askForNotifications)
     }
 }

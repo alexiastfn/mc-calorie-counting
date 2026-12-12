@@ -9,7 +9,10 @@ import androidx.navigation.toRoute
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import mobile.caloriecounter.di.appContainer
 import mobile.caloriecounter.domain.MealRepository
 import mobile.caloriecounter.domain.MealType
@@ -34,6 +37,7 @@ data class TodayUiState(
     val totalKcal: Double = 0.0,
     val goalKcal: Int = 0,
     val isLoading: Boolean = true,
+    val askForNotifications: Boolean = false,
 ) {
     val goalExceeded: Boolean get() = goalKcal > 0 && totalKcal > goalKcal
 }
@@ -45,13 +49,17 @@ data class TodayUiState(
 class TodayViewModel(
     date: LocalDate,
     mealRepository: MealRepository,
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
+
+    private val hasLoggedMeal = mealRepository.observeHistory().map { it.isNotEmpty() }.distinctUntilChanged()
 
     val uiState: StateFlow<TodayUiState> = combine(
         mealRepository.observeDay(date),
         settingsRepository.observeDailyGoalKcal(),
-    ) { meals, goal ->
+        hasLoggedMeal,
+        settingsRepository.observeNotificationPermissionAsked(),
+    ) { meals, goal, hasLogged, asked ->
         TodayUiState(
             date = date,
             mealsByType = meals
@@ -70,6 +78,7 @@ class TodayViewModel(
             totalKcal = NutritionCalculator.totalKcal(meals),
             goalKcal = goal,
             isLoading = false,
+            askForNotifications = hasLogged && !asked,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -77,6 +86,10 @@ class TodayViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = TodayUiState(date = date),
     )
+
+    fun onNotificationPromptAnswered() {
+        viewModelScope.launch { settingsRepository.setNotificationPermissionAsked(true) }
+    }
 
     companion object {
         val Factory = viewModelFactory {
