@@ -183,6 +183,8 @@ class OfflineFirstMealRepositoryTest {
         override fun scheduleUpload() {
             uploadCalls++
         }
+
+        override fun schedulePeriodicRefresh() = Unit
     }
 
     private class FakeMealDao(foods: List<FoodItemEntity>) : MealDao {
