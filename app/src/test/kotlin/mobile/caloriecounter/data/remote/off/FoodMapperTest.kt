@@ -87,6 +87,22 @@ class FoodMapperTest {
     }
 
     @Test
+    fun `language prefix is stripped from the brand`() {
+        assertEquals("nutella", FoodMapper.toFood(nutella.copy(brands = "xx:nutella,Ferrero"))!!.brand)
+    }
+
+    @Test
+    fun `brands given as a JSON string or array both decode`() {
+        val fromString = OpenFoodFactsClient.json.decodeFromString<ProductDto>("""{ "brands": "Ferrero, Nutella" }""")
+        val fromArray = OpenFoodFactsClient.json.decodeFromString<ProductDto>("""{ "brands": ["xx:nutella", "en:ferrero"] }""")
+        val fromNull = OpenFoodFactsClient.json.decodeFromString<ProductDto>("""{ "brands": null }""")
+
+        assertEquals("Ferrero, Nutella", fromString.brands)
+        assertEquals("xx:nutella,en:ferrero", fromArray.brands)
+        assertNull(fromNull.brands)
+    }
+
+    @Test
     fun `toFoods drops invalid products and duplicates`() {
         val foods = FoodMapper.toFoods(listOf(nutella, nutella.copy(productName = null), nutella))
 

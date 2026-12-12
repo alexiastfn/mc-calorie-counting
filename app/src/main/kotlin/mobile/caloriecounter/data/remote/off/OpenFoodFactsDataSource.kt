@@ -11,10 +11,13 @@ sealed class OpenFoodFactsException(message: String, cause: Throwable? = null) :
     class BadResponse(cause: Throwable? = null) : OpenFoodFactsException("Unexpected Open Food Facts response", cause)
 }
 
-class OpenFoodFactsDataSource(private val api: OpenFoodFactsApi) {
+class OpenFoodFactsDataSource(
+    private val api: OpenFoodFactsApi,
+    private val searchUrl: String = OpenFoodFactsApi.SEARCH_URL,
+) {
 
     suspend fun search(query: String): Result<List<Food>> = call {
-        FoodMapper.toFoods(api.search(query.trim()).products)
+        FoodMapper.toFoods(api.search(url = searchUrl, query = query.trim()).hits)
     }
 
     suspend fun byBarcode(barcode: String): Result<Food?> = call {
