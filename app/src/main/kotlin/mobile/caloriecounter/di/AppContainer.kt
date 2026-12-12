@@ -13,8 +13,8 @@ import mobile.caloriecounter.data.local.AppDatabase
 import mobile.caloriecounter.data.repository.DataStoreSettingsRepository
 import mobile.caloriecounter.data.repository.OfflineFirstMealRepository
 import mobile.caloriecounter.data.seed.GenericFoods
-import mobile.caloriecounter.data.sync.NoOpSyncScheduler
 import mobile.caloriecounter.data.sync.SyncScheduler
+import mobile.caloriecounter.data.sync.WorkManagerSyncScheduler
 import mobile.caloriecounter.domain.FoodRecognizer
 import mobile.caloriecounter.domain.FoodRepository
 import mobile.caloriecounter.domain.MealBackupApi
@@ -26,7 +26,7 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
     val database: AppDatabase = AppDatabase.create(appContext)
-    val syncScheduler: SyncScheduler = NoOpSyncScheduler
+    val syncScheduler: SyncScheduler = WorkManagerSyncScheduler(appContext)
 
     private val fakeFoods = FakeFoodRepository(
         localFoods = (SampleData.foods + GenericFoods.load(appContext)).distinctBy { it.id },
