@@ -1,32 +1,40 @@
 package mobile.caloriecounter.ui.search
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import mobile.caloriecounter.R
 import mobile.caloriecounter.domain.Food
 import mobile.caloriecounter.domain.MealType
+import mobile.caloriecounter.ui.common.AppTextField
 import mobile.caloriecounter.ui.common.FoodImage
+import mobile.caloriecounter.ui.common.AppCard
+import mobile.caloriecounter.ui.common.LetterAvatar
 import mobile.caloriecounter.ui.common.MealTypeChips
+import mobile.caloriecounter.ui.common.Pill
+import mobile.caloriecounter.ui.common.ScreenHeader
 import mobile.caloriecounter.ui.common.formatKcal
+import mobile.caloriecounter.ui.theme.AppColors
 
 @Composable
 fun SearchScreen(
@@ -53,13 +61,16 @@ fun SearchContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = onBack) { Text("Back") }
-        OutlinedTextField(
+    Column(
+        modifier.padding(start = 20.dp, top = 12.dp, end = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        ScreenHeader(title = "Add food", onBack = onBack)
+        AppTextField(
             value = state.query,
             onValueChange = onQueryChange,
-            label = { Text("Search food or brand") },
-            singleLine = true,
+            label = "Search food or brand",
+            leadingIcon = R.drawable.ic_search,
             modifier = Modifier.fillMaxWidth(),
         )
         MealTypeChips(selected = state.mealType, onSelect = onMealTypeChange)
@@ -70,9 +81,14 @@ fun SearchContent(
                 RefreshStatus.OFFLINE -> "No saved foods match, and you are offline."
                 RefreshStatus.IDLE -> "No matching foods"
             }
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(message) }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(message, style = MaterialTheme.typography.bodyMedium, color = AppColors.TextSecondary)
+            }
         } else {
-            LazyColumn {
+            LazyColumn(
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 items(state.results, key = { it.id }) { food ->
                     FoodRow(food, onClick = { onFoodClick(food.id) })
                 }
@@ -85,30 +101,43 @@ fun SearchContent(
 private fun RefreshStatusLine(status: RefreshStatus) {
     when (status) {
         RefreshStatus.IDLE -> Unit
-        RefreshStatus.SEARCHING_ONLINE -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
+        RefreshStatus.SEARCHING_ONLINE -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().clip(CircleShape),
+                color = AppColors.Lime,
+                trackColor = AppColors.CardRaised,
+            )
             Text("Searching Open Food Facts…", style = MaterialTheme.typography.bodySmall)
         }
-        RefreshStatus.OFFLINE -> Text(
-            "Offline: showing saved foods only.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-        )
+        RefreshStatus.OFFLINE -> Pill("Offline: showing saved foods only.", accent = AppColors.Red)
     }
 }
 
 @Composable
 private fun FoodRow(food: Food, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    AppCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
     ) {
-        FoodImage(food.imageUrl, food.name, size = 48.dp)
-        Column(Modifier.weight(1f)) {
-            Text(food.name, style = MaterialTheme.typography.bodyLarge)
-            food.brand?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (food.imageUrl != null) {
+                FoodImage(food.imageUrl, food.name, size = 52.dp)
+            } else {
+                LetterAvatar(food.name, AppColors.Green, size = 52.dp)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(food.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                food.brand?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
+            }
+            if (food.kcalPer100g == null) {
+                Pill("incomplete", accent = AppColors.Purple)
+            } else {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(formatKcal(food.kcalPer100g), style = MaterialTheme.typography.titleSmall, color = AppColors.Lime)
+                    Text("/100 g", style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
-        Text(if (food.kcalPer100g == null) "incomplete" else "${formatKcal(food.kcalPer100g)}/100 g")
     }
 }
