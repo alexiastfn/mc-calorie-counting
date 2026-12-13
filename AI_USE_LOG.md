@@ -31,7 +31,28 @@ when the real cause was its own `adb` tap hitting the on-screen keyboard. Both t
 running the app caught the mistake, not the AI's explanation.
 
 
+-----------
+
 ## M2
+
+### Member A (Alexia)
+
+1. feature/ui-on-room (PR #3)
+   - I wanted the UI strictly offline-first before the real database even existed. I set the rule that screens only read from the local store and never wait on a network response directly. To stay under Open Food Facts' 10-searches-a-minute limit, I designed a Flow pipeline with a 400ms debounce and a 2-character minimum, plus sync badges so users see local saves immediately. Once I locked that flow in, I had the agent wire up the ConnectivityManager observer, update the in-memory fakes and scaffold the Compose state handling.
+
+2. feature/m2-contract (PR #4)
+   - Before either of us wrote real persistence or networking code, I designed the shared contract my teammate would build against. I defined the uuid and updatedAt fields for idempotent Last-Write-Wins syncs and split the error contract so BackupUnavailableException triggers a worker retry while rejected marks a row failed permanently. The agent generated the data classes, built FakeMealBackupApi with toggleable offline and rejection switches so my teammate could test his worker immediately and wrote 5 SearchViewModelTest cases.
+
+3. feature/off-network (PR #5)
+   - Open Food Facts data is crowd-sourced and messy. Nutrients show up as numbers, strings with commas, nulls or straight garbage. I specified a custom LenientDoubleSerializer, domain validation rules to drop impossible calorie values, typed error states and a custom User-Agent with 10s/15s timeouts. The agent implemented the Retrofit interfaces, wrote FoodMapper, bundled the 28-item generic_foods.json fallback and generated MockWebServer tests for malformed responses and 429 rate limits.
+
+4. feature/food-repository (PR #11)
+   - Once my teammate merged Room, I designed the caching and eviction policy. Stale refreshes only touch foods logged in the last 30 days that are over 7 days old, capped at 50 items spaced 4 seconds apart so we stay under 15 barcode lookups a minute, followed by a 90-day cleanup of unused entries. I also switched our endpoint to search.openfoodfacts.org after noticing the legacy endpoint throwing 503s and spotted that brand tags needed language prefixes like xx: stripped. The agent implemented OfflineFirstFoodRepository, swapped the fakes in AppContainer and wrote 9 repository tests.
+
+5. feature/notification-permission (PR #12)
+   - Asking for notification permissions on cold launch gets an instant denial. I decided to trigger the Android 13+ prompt right after the user logs their first meal when the backup notification actually makes sense, with a fallback to system settings if permanently denied. The agent wrote the LifecycleResumeEffect permission helper, added the rationale card and updated TodayViewModelTest and SettingsViewModelTest.
+
+
 
 ### Member B (sabin)
 
