@@ -24,8 +24,54 @@ or rejected.
 
 ## One thing AI got wrong, or could not tell me, on this project
 
-_Draft, to rewrite in my own words:_ At the start, the AI said my installed JDK 21 was fine, based
+At the start, the AI said my installed JDK 21 was fine, based
 only on `java -version`. That installation turned out to be a JRE without `javac`, and the first
 build failed. Later, while testing on the emulator, it blamed the Settings screen for losing a digit
 when the real cause was its own `adb` tap hitting the on-screen keyboard. Both times, building and
 running the app caught the mistake, not the AI's explanation.
+
+
+-----------
+
+## M2
+
+### Member A (Alexia)
+
+1. feature/ui-on-room (PR #3)
+   - I wanted the UI strictly offline-first before the real database even existed. I set the rule that screens only read from the local store and never wait on a network response directly. To stay under Open Food Facts' 10-searches-a-minute limit, I designed a Flow pipeline with a 400ms debounce and a 2-character minimum, plus sync badges so users see local saves immediately. Once I locked that flow in, I had the agent wire up the ConnectivityManager observer, update the in-memory fakes and scaffold the Compose state handling.
+
+2. feature/m2-contract (PR #4)
+   - Before either of us wrote real persistence or networking code, I designed the shared contract my teammate would build against. I defined the uuid and updatedAt fields for idempotent Last-Write-Wins syncs and split the error contract so BackupUnavailableException triggers a worker retry while rejected marks a row failed permanently. The agent generated the data classes, built FakeMealBackupApi with toggleable offline and rejection switches so my teammate could test his worker immediately and wrote 5 SearchViewModelTest cases.
+
+3. feature/off-network (PR #5)
+   - Open Food Facts data is crowd-sourced and messy. Nutrients show up as numbers, strings with commas, nulls or straight garbage. I specified a custom LenientDoubleSerializer, domain validation rules to drop impossible calorie values, typed error states and a custom User-Agent with 10s/15s timeouts. The agent implemented the Retrofit interfaces, wrote FoodMapper, bundled the 28-item generic_foods.json fallback and generated MockWebServer tests for malformed responses and 429 rate limits.
+
+4. feature/food-repository (PR #11)
+   - Once my teammate merged Room, I designed the caching and eviction policy. Stale refreshes only touch foods logged in the last 30 days that are over 7 days old, capped at 50 items spaced 4 seconds apart so we stay under 15 barcode lookups a minute, followed by a 90-day cleanup of unused entries. I also switched our endpoint to search.openfoodfacts.org after noticing the legacy endpoint throwing 503s and spotted that brand tags needed language prefixes like xx: stripped. The agent implemented OfflineFirstFoodRepository, swapped the fakes in AppContainer and wrote 9 repository tests.
+
+5. feature/notification-permission (PR #12)
+   - Asking for notification permissions on cold launch gets an instant denial. I decided to trigger the Android 13+ prompt right after the user logs their first meal when the backup notification actually makes sense, with a fallback to system settings if permanently denied. The agent wrote the LifecycleResumeEffect permission helper, added the rationale card and updated TodayViewModelTest and SettingsViewModelTest.
+
+
+
+### Member B (sabin)
+
+1. **feature/room-schema (PR #6)**
+
+I mapped out a 4-entity Room schema with ON DELETE RESTRICT so cached foods can't get evicted while a meal still references them. I also set up soft-delete badges(PENDING, SYNCED, FAILED) and fixed-width converters so SQLite substr() day-grouping wouldn't break. Once I had those constraints locked down I had the agent generate the entities, the four Flow DAOs, the SQL SUM queries and the 35-item JSON seed transaction. It also wrote 9 tests. I reviewed the SQL, tweaked an index and merged it.
+
+2. **feature/offline-repositories (PR #7)**
+   
+I wanted the repositories completely decoupled from WorkManager so we could run fast JVM unit tests without Android framework glue. I wrote the SyncScheduler interface and defined the state reset rules so editing a SYNCED row flips it back to PENDING. From there the agent wired up OfflineFirstMealRepository and DataStoreSettingsRepository, added the IOException fallbacks and generated 7 unit tests using TemporaryFolder and fake DAOs.
+
+3. **feature/sync-workers (PR #8)**
+   
+Firestore caps batch writes at 500, and rapid user edits shouldn't cancel a sync that is already running. I specified ExistingWorkPolicy.KEEP with a 30-second exponential backoff, <= 500 chunking and a split between transient retries and permanent rejections. The agent wrote UploadEntriesWorker, RefreshFoodCacheWorker and the API 33+ notification channel boilerplate. I also had it write a 505-entry boundary test to make sure the chunking logic actually worked.
+
+4. **feature/firestore-backup (PR #9)**
+   
+The biggest trap with Firestore and Room is letting Firestore's local disk cache fight Room for offline authority. I disabled it using MemoryCacheSettings, enforced transaction-based Last-Write-Wins on updatedAtEpochMillis and isolated error codes into a pure Kotlin enum so JVM tests wouldn't choke on Android SparseArray stubs. The agent implemented FirestoreMealBackupApi, made the Gradle plugin conditional so CI still builds without google-services.json and generated 8 unit tests for partial rejections and NOT_FOUND idempotency.
+
+5. **feature/wire-backup (PR #10)**
+
+I set the fallback rule to check FirebaseApp.getApps() at runtime and drop down to FakeMealBackupApi if credentials are missing so fresh clones don't crash on boot. The agent wired AppContainer and ran the test suite across 49 JVM tests, lint and 13 emulator tests.
