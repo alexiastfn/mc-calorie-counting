@@ -178,7 +178,7 @@ of us can also explain the other's code.
 | What is pre-cached? | A seed written into Room on first launch: the sample foods plus 28 common generic foods (`assets/generic_foods.json`). The app is usable offline from the first start. |
 | What is cached on use? | Every search result from Open Food Facts is saved in Room. Product images are cached by Coil. |
 | When is it refreshed? | A food is refreshed whenever it shows up in a new search. `RefreshFoodCacheWorker` runs every 24 h on an unmetered network with battery not low, and re-fetches foods logged in the last 30 days whose data is older than 7 days (at most 50 per run). |
-| What is never deleted? | A food that any meal entry uses, and the 28 generic seed foods. Open Food Facts foods that no meal uses and that were not refreshed for 90 days are deleted by the same worker. |
+| What is never deleted? | A food that any meal entry uses, and the manual/generic seed foods. Open Food Facts foods that no meal uses and that were not refreshed for 90 days are deleted by the same worker. |
 | What if a refresh fails? | The cached copy stays. A failed search shows "Offline: showing saved foods only"; a failed refresh retries on the next run. |
 | Rate limits | 10 searches/min, 15 barcode lookups/min. The 400 ms debounce and the 2-character minimum keep search under the limit, and the refresh waits 4 s between barcode lookups. A 429 stops the refresh and keeps the cache. |
 
@@ -246,7 +246,7 @@ Firestore enabled, with security rules that let each user read and write only `u
 
 | Path | What it is |
 |---|---|
-| `CalorieApp.kt` | `Application`; creates the `AppContainer` |
+| `CalorieApp.kt` | `Application`; creates the `AppContainer`, registers the backup notification channel, and schedules the periodic food refresh |
 | `MainActivity.kt` | Single activity; hosts `AppNavHost` |
 | `di/AppContainer.kt` | Manual DI: wires Room, Retrofit, Firestore and WorkManager behind the interfaces (becomes Hilt modules in M3) |
 | `domain/` | Models, repository interfaces, `MealBackupApi`, `FoodRecognizer`, `NutritionCalculator` |
