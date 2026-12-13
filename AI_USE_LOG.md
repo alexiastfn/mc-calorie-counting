@@ -29,3 +29,28 @@ only on `java -version`. That installation turned out to be a JRE without `javac
 build failed. Later, while testing on the emulator, it blamed the Settings screen for losing a digit
 when the real cause was its own `adb` tap hitting the on-screen keyboard. Both times, building and
 running the app caught the mistake, not the AI's explanation.
+
+
+## M2
+
+### Member B (sabin)
+
+1. **feature/room-schema (PR #6)**
+
+I mapped out a 4-entity Room schema with ON DELETE RESTRICT so cached foods can't get evicted while a meal still references them. I also set up soft-delete badges(PENDING, SYNCED, FAILED) and fixed-width converters so SQLite substr() day-grouping wouldn't break. Once I had those constraints locked down I had the agent generate the entities, the four Flow DAOs, the SQL SUM queries and the 35-item JSON seed transaction. It also wrote 9 tests. I reviewed the SQL, tweaked an index and merged it.
+
+2. **feature/offline-repositories (PR #7)**
+   
+I wanted the repositories completely decoupled from WorkManager so we could run fast JVM unit tests without Android framework glue. I wrote the SyncScheduler interface and defined the state reset rules so editing a SYNCED row flips it back to PENDING. From there the agent wired up OfflineFirstMealRepository and DataStoreSettingsRepository, added the IOException fallbacks and generated 7 unit tests using TemporaryFolder and fake DAOs.
+
+3. **feature/sync-workers (PR #8)**
+   
+Firestore caps batch writes at 500, and rapid user edits shouldn't cancel a sync that is already running. I specified ExistingWorkPolicy.KEEP with a 30-second exponential backoff, <= 500 chunking and a split between transient retries and permanent rejections. The agent wrote UploadEntriesWorker, RefreshFoodCacheWorker and the API 33+ notification channel boilerplate. I also had it write a 505-entry boundary test to make sure the chunking logic actually worked.
+
+4. **feature/firestore-backup (PR #9)**
+   
+The biggest trap with Firestore and Room is letting Firestore's local disk cache fight Room for offline authority. I disabled it using MemoryCacheSettings, enforced transaction-based Last-Write-Wins on updatedAtEpochMillis and isolated error codes into a pure Kotlin enum so JVM tests wouldn't choke on Android SparseArray stubs. The agent implemented FirestoreMealBackupApi, made the Gradle plugin conditional so CI still builds without google-services.json and generated 8 unit tests for partial rejections and NOT_FOUND idempotency.
+
+5. **feature/wire-backup (PR #10)**
+
+I set the fallback rule to check FirebaseApp.getApps() at runtime and drop down to FakeMealBackupApi if credentials are missing so fresh clones don't crash on boot. The agent wired AppContainer and ran the test suite across 49 JVM tests, lint and 13 emulator tests.
