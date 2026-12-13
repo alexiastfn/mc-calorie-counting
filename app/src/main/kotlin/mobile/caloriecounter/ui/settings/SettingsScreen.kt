@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -27,15 +28,21 @@ import mobile.caloriecounter.ui.common.IconBadge
 import mobile.caloriecounter.ui.common.PrimaryButton
 import mobile.caloriecounter.ui.common.ScreenHeader
 import mobile.caloriecounter.ui.theme.AppColors
+import mobile.caloriecounter.ui.common.rememberNotificationPermission
 
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val notifications = rememberNotificationPermission(openSettingsWhenBlocked = true) {
+        viewModel.onNotificationPermissionRequested()
+    }
     SettingsContent(
         state = state,
         onGoalChange = viewModel::onGoalChange,
         onSaveGoal = viewModel::onSaveGoal,
         onAllowCloudChange = viewModel::onAllowCloudChange,
+        notificationsEnabled = notifications.enabled,
+        onEnableNotifications = notifications.request,
     )
 }
 
@@ -46,6 +53,8 @@ fun SettingsContent(
     onSaveGoal: () -> Unit,
     onAllowCloudChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    notificationsEnabled: Boolean = true,
+    onEnableNotifications: () -> Unit = {},
 ) {
     Column(
         modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = 24.dp),
@@ -93,9 +102,21 @@ fun SettingsContent(
             }
         }
         AppCard(Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IconBadge(R.drawable.ic_bell, AppColors.Purple)
-                Text("Notifications: not used yet (permission flow arrives in M2)", style = MaterialTheme.typography.bodySmall)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (notificationsEnabled) "Notifications: on" else "Notifications: off",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        "Only used for the \"meals backed up\" message. Backup works either way.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (!notificationsEnabled) {
+                    TextButton(onClick = onEnableNotifications) { Text("Turn on", color = AppColors.Lime) }
+                }
             }
         }
         Text(

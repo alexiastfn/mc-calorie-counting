@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -29,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import mobile.caloriecounter.R
 import mobile.caloriecounter.domain.MealType
 import mobile.caloriecounter.ui.common.CircleIconButton
+import mobile.caloriecounter.ui.common.IconBadge
 import mobile.caloriecounter.ui.common.AppCard
 import mobile.caloriecounter.ui.common.LetterAvatar
 import mobile.caloriecounter.ui.common.MacroBar
@@ -38,6 +40,7 @@ import mobile.caloriecounter.ui.common.ScreenHeader
 import mobile.caloriecounter.ui.common.SectionTitle
 import mobile.caloriecounter.ui.common.SyncBadge
 import mobile.caloriecounter.ui.common.formatKcal
+import mobile.caloriecounter.ui.common.rememberNotificationPermission
 import mobile.caloriecounter.ui.common.label
 import mobile.caloriecounter.ui.theme.AppColors
 import java.time.LocalDate
@@ -54,7 +57,16 @@ fun TodayScreen(
     viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TodayContent(state, onMealClick, onSearchClick, onPhotoClick)
+    val notifications = rememberNotificationPermission { viewModel.onNotificationPromptAnswered() }
+    TodayContent(
+        state = state,
+        onMealClick = onMealClick,
+        onSearchClick = onSearchClick,
+        onPhotoClick = onPhotoClick,
+        showNotificationRationale = state.askForNotifications && !notifications.enabled,
+        onAllowNotifications = notifications.request,
+        onDismissNotifications = viewModel::onNotificationPromptAnswered,
+    )
 }
 
 @Composable
@@ -64,6 +76,9 @@ fun TodayContent(
     onSearchClick: () -> Unit,
     onPhotoClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showNotificationRationale: Boolean = false,
+    onAllowNotifications: () -> Unit = {},
+    onDismissNotifications: () -> Unit = {},
 ) {
     val isToday = state.date == LocalDate.now()
     LazyColumn(
@@ -85,6 +100,11 @@ fun TodayContent(
             )
         }
         item { SummaryCard(state) }
+        if (showNotificationRationale) {
+            item(key = "notification_rationale") {
+                NotificationRationaleCard(onAllow = onAllowNotifications, onDismiss = onDismissNotifications)
+            }
+        }
         item {
             SectionTitle("Daily meals") {
                 Row(
@@ -132,6 +152,27 @@ fun TodayContent(
                     MealRowItem(row, accent = type.accent(), onClick = { onMealClick(row.entryId) })
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NotificationRationaleCard(onAllow: () -> Unit, onDismiss: () -> Unit) {
+    AppCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconBadge(R.drawable.ic_bell, AppColors.Purple)
+            Text("Know when your meals are backed up", style = MaterialTheme.typography.titleMedium)
+        }
+        Text(
+            "Your meals are saved on this phone and backed up in the background. " +
+                "Allow notifications to get a short \"meals backed up\" message when that happens. " +
+                "Everything keeps working if you say no, and you can change it later in Settings.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 10.dp, bottom = 14.dp),
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+            TextButton(onClick = onDismiss) { Text("Not now", color = AppColors.TextSecondary) }
+            PrimaryButton("Allow", onClick = onAllow)
         }
     }
 }

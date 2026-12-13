@@ -60,6 +60,10 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.setAllowCloudRecognition(allowed) }
     }
 
+    fun onNotificationPermissionRequested() {
+        viewModelScope.launch { settingsRepository.setNotificationPermissionAsked(true) }
+    }
+
     companion object {
         private const val KEY_GOAL = "edited_goal"
 
