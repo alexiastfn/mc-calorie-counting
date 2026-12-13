@@ -24,7 +24,7 @@ or rejected.
 
 ## One thing AI got wrong, or could not tell me, on this project
 
-_Draft, to rewrite in my own words:_ At the start, the AI said my installed JDK 21 was fine, based
+At the start, the AI said my installed JDK 21 was fine, based
 only on `java -version`. That installation turned out to be a JRE without `javac`, and the first
 build failed. Later, while testing on the emulator, it blamed the Settings screen for losing a digit
 when the real cause was its own `adb` tap hitting the on-screen keyboard. Both times, building and
